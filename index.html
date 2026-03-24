@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MedMom Tracker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#e85aa6">
+<style>
+  :root{
+    --bg:#fff7fb; --panel:#fff; --muted:#6f6170; --text:#2e2230; --accent:#e85aa6;
+    --accent-2:#f8d8e9; --border:#efd8e6; --ok:#1f8a54; --warn:#b66a00; --bad:#b03232;
+    --shadow:0 10px 30px rgba(80,30,60,.08); --radius:18px;
+  }
+  *{box-sizing:border-box} body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:linear-gradient(180deg,#fff8fc,#fff 40%);color:var(--text)}
+  .wrap{max-width:1220px;margin:0 auto;padding:18px}
+  h1,h2,h3{margin:0 0 8px}.muted{color:var(--muted)}.small{font-size:12px}.tiny{font-size:11px}
+  .top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px}
+  .brand{display:flex;flex-direction:column;gap:4px}.actions{display:flex;flex-wrap:wrap;gap:8px}
+  button,.btn,label.filebtn{border:1px solid var(--border);background:#fff;color:var(--text);border-radius:14px;padding:10px 14px;cursor:pointer;text-decoration:none;box-shadow:var(--shadow);font-size:14px}
+  button.primary,.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff} button.soft{background:var(--accent-2)} button.ghost{box-shadow:none;background:transparent}
+  button:disabled{opacity:.55;cursor:not-allowed}
+  .grid{display:grid;grid-template-columns:1.05fr 1.2fr;gap:18px}
+  .panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+  .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:12px 0 16px}.card{background:#fff;border:1px solid var(--border);border-radius:16px;padding:14px}.card .num{font-size:28px;font-weight:700}
+  .stack{display:flex;flex-direction:column;gap:10px}.row{display:flex;gap:10px;flex-wrap:wrap}.row > *{flex:1 1 0}.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+  input,select,textarea{width:100%;border:1px solid var(--border);border-radius:12px;padding:11px 12px;font-size:14px;background:#fff}
+  textarea{min-height:88px;resize:vertical}
+  .section-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+  .list{display:flex;flex-direction:column;gap:10px}
+  .item{border:1px solid var(--border);border-radius:16px;padding:12px;background:#fff}
+  .item-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .badge{padding:5px 8px;border-radius:999px;font-size:12px;border:1px solid var(--border);background:#fff9fc}
+  .badge.ok{color:var(--ok);border-color:#cbead8;background:#f2fbf6}.badge.warn{color:var(--warn);border-color:#f3ddbc;background:#fff8ee}.badge.bad{color:var(--bad);border-color:#efc7c7;background:#fff4f4}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.tab{padding:8px 12px;border-radius:999px;border:1px solid var(--border);cursor:pointer}.tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .hidden{display:none!important}
+  .file-pill{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--border);border-radius:12px;padding:8px 10px;background:#fff}
+  .modal{position:fixed;inset:0;background:rgba(20,10,20,.45);display:none;align-items:flex-end;justify-content:center;padding:16px;z-index:10}.modal.show{display:flex}
+  .sheet{width:min(900px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:22px;border:1px solid var(--border);box-shadow:var(--shadow);padding:18px}
+  .kicker{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+  .searchbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.searchbar > *{flex:1}
+  .footer-note{margin-top:14px;font-size:12px;color:var(--muted)} .divider{height:1px;background:var(--border);margin:12px 0}
+  .doc-box{border:1px dashed var(--border);border-radius:14px;padding:10px;background:#fff}
+  .install-box{border:1px solid var(--border);border-radius:14px;padding:12px;background:#fff9fc}
+  @media (max-width: 920px){.grid{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width: 600px){.cards{grid-template-columns:1fr 1fr}.wrap{padding:12px}.panel{padding:14px}.sheet{padding:14px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand">
+      <h1>MedMom Tracker</h1>
+      <small>Free, browser-based tracker for appointments, medication, and missing documents.</small>
+    </div>
+    <div class="actions">
+      <button id="installBtn" class="soft hidden">Install app</button>
+      <button id="enableNotificationsBtn" class="soft">Enable notifications</button>
+      <button id="exportBackupBtn">Export backup</button>
+      <label class="filebtn">Import backup
+        <input id="importBackupInput" type="file" accept=".json" class="hidden">
+      </label>
+    </div>
+  </div>
+
+  <div class="install-box small muted">
+    <strong>Use on phone and desktop:</strong> it works on both. For a true app-like icon on iPhone/Mac, host these files on a free static site, then use Add to Home Screen / Add to Dock. The app also works as a normal webpage.
+  </div>
+
+  <div class="cards" id="cards"></div>
+
+  <div class="grid">
+    <div class="panel">
+      <div class="section-title">
+        <div>
+          <div class="kicker">Quick add</div>
+          <h2>Add a record</h2>
+        </div>
+      </div>
+      <form id="recordForm" class="stack">
+        <div class="row">
+          <div class="field">
+            <label>Type</label>
+            <select id="type" required>
+              <option value="appointment">Appointment</option>
+              <option value="medication">Medication</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Date</label>
+            <input id="date" type="date" required />
+          </div>
+          <div class="field">
+            <label>Time</label>
+            <input id="time" type="time" />
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label id="providerLabel">Provider / Doctor / Clinic</label>
+            <input id="provider" placeholder="CVS, therapist, clinic, dentist..." required />
+          </div>
+          <div class="field">
+            <label id="purposeLabel">Purpose</label>
+            <input id="purpose" placeholder="Dermatology check, antibiotics..." />
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label>Amount</label>
+            <input id="amount" type="number" step="0.01" placeholder="24.99" />
+          </div>
+          <div class="field">
+            <label>Payment method</label>
+            <input id="paymentMethod" placeholder="Visa, Amex, cash..." />
+          </div>
+          <div class="field">
+            <label>Recurring</label>
+            <select id="recurrence">
+              <option value="none">No</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Notes</label>
+          <textarea id="notes" placeholder="Anything useful to remember..."></textarea>
+        </div>
+
+        <div class="divider"></div>
+        <div>
+          <div class="kicker">Required documents</div>
+          <div class="small muted" id="docHint">Appointment = Receipt + Statement/Invoice</div>
+        </div>
+
+        <div class="row">
+          <div class="doc-box">
+            <div><strong>Receipt</strong></div>
+            <div class="small muted">Upload an existing PDF/image from Files or Photos.</div>
+            <input id="receipt" type="file" accept="image/*,.pdf,application/pdf" />
+          </div>
+          <div class="doc-box">
+            <div><strong id="secondDocLabelText">Statement / Invoice</strong></div>
+            <div class="small muted" id="secondDocHelp">Upload an existing PDF/image from Files or Photos.</div>
+            <input id="secondDoc" type="file" accept="image/*,.pdf,application/pdf" />
+          </div>
+        </div>
+
+        <div class="install-box small muted">
+          <strong>Proper scan tip:</strong> on iPhone, use the built-in scanner in <strong>Files</strong> or <strong>Notes</strong> to create a PDF, then upload that PDF here. Browser apps can upload files, but they do not get the full native document-scanner workflow by themselves.
+        </div>
+
+        <div class="row">
+          <div class="field"><label><input id="sentToMom" type="checkbox" /> Already sent to mom</label></div>
+          <div class="field"><label><input id="resolved" type="checkbox" /> Resolved</label></div>
+        </div>
+
+        <button class="primary" type="submit">Save record</button>
+        <div class="footer-note">Everything is stored privately in this browser on this device unless you export a backup.</div>
+      </form>
+    </div>
+
+    <div class="panel">
+      <div class="tabs">
+        <div class="tab active" data-view="all">All records</div>
+        <div class="tab" data-view="missing">Missing docs</div>
+        <div class="tab" data-view="ready">Ready to send</div>
+        <div class="tab" data-view="upcoming">Upcoming</div>
+      </div>
+
+      <div class="searchbar">
+        <input id="searchInput" placeholder="Search CVS, therapy, March, antibiotics..." />
+        <select id="filterType">
+          <option value="">All types</option>
+          <option value="appointment">Appointments</option>
+          <option value="medication">Medications</option>
+        </select>
+      </div>
+
+      <div id="list" class="list"></div>
+    </div>
+  </div>
+</div>
+
+<div id="detailModal" class="modal">
+  <div class="sheet">
+    <div class="section-title">
+      <div>
+        <div class="kicker">Record details</div>
+        <h2 id="detailTitle">Record</h2>
+      </div>
+      <button id="closeModalBtn" type="button">Close</button>
+    </div>
+    <div id="detailContent"></div>
+  </div>
+</div>
+
+<script>
+const DB_NAME='medmom-tracker-db-v2',DB_VERSION=1;
+let db,records=[],currentView='all',deferredPrompt=null;
+
+const cardsEl=document.getElementById('cards');
+const listEl=document.getElementById('list');
+const modal=document.getElementById('detailModal');
+const detailContent=document.getElementById('detailContent');
+
+function openDb(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,DB_VERSION);req.onerror=()=>reject(req.error);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains('records')) db.createObjectStore('records',{keyPath:'id'});};req.onsuccess=()=>{db=req.result;resolve(db);};});}
+function tx(store,mode='readonly'){return db.transaction(store,mode).objectStore(store);}
+function id(){return Math.random().toString(36).slice(2)+Date.now().toString(36);}
+function todayStr(){const d=new Date(),off=d.getTimezoneOffset(),local=new Date(d.getTime()-off*60000);return local.toISOString().slice(0,10);}
+function addPeriod(dateStr,recurrence){const d=new Date(dateStr+'T12:00:00');if(recurrence==='weekly') d.setDate(d.getDate()+7);if(recurrence==='monthly') d.setMonth(d.getMonth()+1);return d.toISOString().slice(0,10);}
+function formatDate(dateStr){if(!dateStr) return '';const d=new Date(dateStr+'T12:00:00');return d.toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'});}
+function requiredDocsForType(type){return type==='appointment'?['receipt','statement']:['receipt','prescription'];}
+function secondDocName(type){return type==='appointment'?'Statement / Invoice':'Prescription';}
+function recordTitle(r){return `${r.date || 'No date'} – ${r.provider || 'Unknown'}${r.purpose ? ' – ' + r.purpose : ''}`;}
+function makeDisplayFilename(r,role,originalName){const safeProvider=(r.provider||'Unknown').replace(/[\\/:*?"<>|]/g,'-');const safePurpose=(r.purpose||(r.type==='appointment'?'Appointment':'Medication')).replace(/[\\/:*?"<>|]/g,'-');const base=`${r.date||'undated'} – ${safeProvider} – ${safePurpose} – ${role}`;const ext=originalName&&originalName.includes('.')?'.'+originalName.split('.').pop():'';return base+ext;}
+function isPast(dateStr){return !!dateStr && dateStr<todayStr();}
+function computeStatus(r){const hasReceipt=!!r.receiptFile;const hasSecond=r.type==='appointment'?!!r.statementFile:!!r.prescriptionFile;const allUploaded=hasReceipt&&hasSecond;const missing=[];if(!hasReceipt) missing.push('Receipt');if(!hasSecond) missing.push(secondDocName(r.type));return {hasReceipt,hasSecond,allUploaded,missing,overdueMissing:isPast(r.date)&&missing.length>0,upcoming:r.date>=todayStr()&&!r.archived};}
+function fileToStored(file){return {name:file.name,type:file.type,lastModified:file.lastModified,blob:file};}
+async function saveRecord(r){return new Promise((resolve,reject)=>{const req=tx('records','readwrite').put(r);req.onsuccess=()=>resolve();req.onerror=()=>reject(req.error);});}
+async function deleteRecord(id){return new Promise((resolve,reject)=>{const req=tx('records','readwrite').delete(id);req.onsuccess=()=>resolve();req.onerror=()=>reject(req.error);});}
+async function getAllRecords(){return new Promise((resolve,reject)=>{const req=tx('records').getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error);});}
+
+async function ensureRecurringInstances(){
+  const templates=records.filter(r=>r.isRecurringTemplate);
+  for(const t of templates){
+    const children=records.filter(r=>r.seriesId===t.id&&!r.isRecurringTemplate).sort((a,b)=>a.date.localeCompare(b.date));
+    let latestDate=children.length?children[children.length-1].date:t.date;
+    let guard=0;
+    while(latestDate<=todayStr()&&guard<50){
+      const nextDate=addPeriod(latestDate,t.recurrence);
+      const exists=records.some(r=>r.seriesId===t.id&&r.date===nextDate&&!r.isRecurringTemplate);
+      if(!exists){
+        const newRec={id:id(),type:t.type,provider:t.provider,purpose:t.purpose,date:nextDate,time:t.time||'',amount:t.amount||'',paymentMethod:t.paymentMethod||'',notes:t.notes||'',recurrence:'none',seriesId:t.id,isRecurringTemplate:false,sentToMom:false,resolved:false,createdAt:new Date().toISOString()};
+        await saveRecord(newRec);records.push(newRec);
+      }
+      latestDate=nextDate;guard++;
+      if(nextDate>todayStr()) break;
+    }
+  }
+}
+function summaryCounts(){const active=records.filter(r=>!r.isRecurringTemplate);return {total:active.length,missing:active.filter(r=>computeStatus(r).overdueMissing).length,ready:active.filter(r=>computeStatus(r).allUploaded&&!r.sentToMom).length,upcoming:active.filter(r=>computeStatus(r).upcoming).length};}
+function renderCards(){const c=summaryCounts();cardsEl.innerHTML=`<div class="card"><div class="muted small">Total records</div><div class="num">${c.total}</div></div><div class="card"><div class="muted small">Overdue missing docs</div><div class="num">${c.missing}</div></div><div class="card"><div class="muted small">Ready to send</div><div class="num">${c.ready}</div></div><div class="card"><div class="muted small">Upcoming</div><div class="num">${c.upcoming}</div></div>`;}
+function filteredRecords(){const q=document.getElementById('searchInput').value.trim().toLowerCase();const typeFilter=document.getElementById('filterType').value;let base=records.filter(r=>!r.isRecurringTemplate);if(currentView==='missing') base=base.filter(r=>computeStatus(r).overdueMissing);if(currentView==='ready') base=base.filter(r=>computeStatus(r).allUploaded&&!r.sentToMom);if(currentView==='upcoming') base=base.filter(r=>computeStatus(r).upcoming);if(typeFilter) base=base.filter(r=>r.type===typeFilter);if(q){base=base.filter(r=>[r.provider,r.purpose,r.notes,r.date,r.type,r.amount,r.paymentMethod].filter(Boolean).join(' ').toLowerCase().includes(q));}return base.sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.createdAt||'').localeCompare(a.createdAt||''));}
+function renderList(){const items=filteredRecords();if(!items.length){listEl.innerHTML=`<div class="item"><div class="muted">Nothing here yet.</div></div>`;return;}listEl.innerHTML=items.map(r=>{const s=computeStatus(r);return `<div class="item"><div class="item-top"><div><strong>${escapeHtml(recordTitle(r))}</strong><div class="small muted">${r.type==='appointment'?'Appointment':'Medication'}${r.amount?' • '+escapeHtml(String(r.amount)):''}</div></div><button class="ghost tiny" type="button" onclick="openDetails('${r.id}')">Open</button></div><div class="badges">${s.allUploaded?`<span class="badge ok">All required docs uploaded</span>`:''}${s.overdueMissing?`<span class="badge bad">Missing: ${escapeHtml(s.missing.join(', '))}</span>`:''}${!s.overdueMissing&&!s.allUploaded?`<span class="badge warn">Still incomplete</span>`:''}${r.sentToMom?`<span class="badge ok">Sent to mom</span>`:''}${r.resolved?`<span class="badge ok">Resolved</span>`:''}${r.seriesId?`<span class="badge">Recurring occurrence</span>`:''}</div></div>`;}).join('');}
+function escapeHtml(str){return String(str).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
+
+async function loadAndRender(){records=await getAllRecords();await ensureRecurringInstances();records=await getAllRecords();renderCards();renderList();maybeNotify();}
+function updateLabels(){
+  const type=document.getElementById('type').value;
+  document.getElementById('docHint').textContent=type==='appointment'?'Appointment = Receipt + Statement/Invoice':'Medication = Receipt + Prescription';
+  document.getElementById('secondDocLabelText').textContent=secondDocName(type);
+  document.getElementById('providerLabel').textContent=type==='appointment'?'Provider / Doctor / Clinic':'Pharmacy / Store';
+  document.getElementById('purposeLabel').textContent=type==='appointment'?'Purpose':'Medication / Purpose';
+  document.getElementById('purpose').placeholder=type==='appointment'?'Dermatology check, therapy session...':'Antibiotics, allergy meds...';
+  document.getElementById('secondDocHelp').textContent=type==='appointment'?'Upload statement or invoice PDF/image.':'Upload prescription PDF/image.';
+}
+async function handleSubmit(e){
+  e.preventDefault();
+  const type=document.getElementById('type').value, recurrence=document.getElementById('recurrence').value;
+  const rec={id:id(),type,provider:document.getElementById('provider').value.trim(),purpose:document.getElementById('purpose').value.trim(),date:document.getElementById('date').value,time:document.getElementById('time').value,amount:document.getElementById('amount').value,paymentMethod:document.getElementById('paymentMethod').value.trim(),notes:document.getElementById('notes').value.trim(),recurrence:'none',isRecurringTemplate:false,sentToMom:document.getElementById('sentToMom').checked,resolved:document.getElementById('resolved').checked,createdAt:new Date().toISOString()};
+  const receipt=document.getElementById('receipt').files[0], second=document.getElementById('secondDoc').files[0];
+  if(receipt) rec.receiptFile=fileToStored(receipt);
+  if(type==='appointment'&&second) rec.statementFile=fileToStored(second);
+  if(type==='medication'&&second) rec.prescriptionFile=fileToStored(second);
+  await saveRecord(rec);
+  if(recurrence!=='none'){
+    const template={...rec,id:id(),isRecurringTemplate:true,recurrence,sentToMom:false,resolved:false}; delete template.receiptFile; delete template.statementFile; delete template.prescriptionFile; await saveRecord(template);
+  }
+  e.target.reset(); document.getElementById('date').value=todayStr(); updateLabels(); await loadAndRender();
+}
+function downloadBlob(blob, filename){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
+async function getRecord(idValue){records=await getAllRecords();return records.find(r=>r.id===idValue);}
+async function openDetails(idValue){
+  const r=await getRecord(idValue); if(!r) return; const s=computeStatus(r); document.getElementById('detailTitle').textContent=recordTitle(r);
+  const secondRole=r.type==='appointment'?'Statement / Invoice':'Prescription';
+  const secondFile=r.type==='appointment'?r.statementFile:r.prescriptionFile;
+  detailContent.innerHTML=`<div class="stack"><div class="row"><div class="field"><div class="small muted">Type</div><div>${r.type}</div></div><div class="field"><div class="small muted">Date</div><div>${formatDate(r.date)}</div></div><div class="field"><div class="small muted">Amount</div><div>${r.amount || '—'}</div></div></div><div class="row"><div class="field"><div class="small muted">Provider</div><div>${escapeHtml(r.provider || '—')}</div></div><div class="field"><div class="small muted">Purpose</div><div>${escapeHtml(r.purpose || '—')}</div></div></div><div class="field"><div class="small muted">Notes</div><div>${escapeHtml(r.notes || '—')}</div></div><div class="divider"></div><div class="field"><div class="small muted">Required documents</div><div class="badges"><span class="badge ${r.receiptFile ? 'ok' : (isPast(r.date) ? 'bad' : 'warn')}">Receipt ${r.receiptFile ? 'uploaded' : 'missing'}</span><span class="badge ${secondFile ? 'ok' : (isPast(r.date) ? 'bad' : 'warn')}">${secondRole} ${secondFile ? 'uploaded' : 'missing'}</span></div></div><div class="stack">${renderFileRow(r,'Receipt',r.receiptFile,'receipt')}${renderFileRow(r,secondRole,secondFile,r.type==='appointment'?'statement':'prescription')}</div><div class="row"><button type="button" class="soft" onclick="toggleFlag('${r.id}','sentToMom')">${r.sentToMom ? 'Mark unsent' : 'Mark sent to mom'}</button><button type="button" class="soft" onclick="toggleFlag('${r.id}','resolved')">${r.resolved ? 'Mark unresolved' : 'Mark resolved'}</button><button type="button" onclick="cloneRecord('${r.id}')">Duplicate</button><button type="button" onclick="removeRecord('${r.id}')">Delete</button></div><div class="divider"></div><div class="stack"><div><div class="small muted">Send to mom</div><div class="small muted">When both required documents are uploaded, you can download renamed files, a summary text file, or use Share on supported phones.</div></div><div class="row"><button type="button" ${!s.allUploaded ? 'disabled' : ''} class="primary" onclick="downloadSummary('${r.id}')">Download summary</button><button type="button" ${!s.allUploaded ? 'disabled' : ''} onclick="downloadRequiredDocs('${r.id}')">Download renamed files</button><button type="button" ${!s.allUploaded ? 'disabled' : ''} onclick="shareRecord('${r.id}')">Share package</button></div></div></div>`;
+  modal.classList.add('show');
+}
+function renderFileRow(r,label,fileObj,role){
+  const uploadHtml=`<label class="filebtn">${fileObj ? 'Replace' : 'Upload'}<input type="file" accept="image/*,.pdf,application/pdf" class="hidden" onchange="replaceFile(event,'${r.id}','${role}')"></label>`;
+  if(!fileObj){return `<div class="file-pill"><div><strong>${label}</strong><div class="small muted">Not uploaded yet</div></div>${uploadHtml}</div>`;}
+  return `<div class="file-pill"><div><strong>${label}</strong><div class="small muted">${escapeHtml(fileObj.name)}</div></div><div class="row" style="justify-content:flex-end"><button type="button" onclick="viewFile('${r.id}','${role}')">Open</button><button type="button" onclick="downloadOne('${r.id}','${role}')">Download</button>${uploadHtml}</div></div>`;
+}
+async function replaceFile(ev,recordId,role){const file=ev.target.files[0]; if(!file) return; const r=await getRecord(recordId); const stored=fileToStored(file); if(role==='receipt') r.receiptFile=stored; if(role==='statement') r.statementFile=stored; if(role==='prescription') r.prescriptionFile=stored; await saveRecord(r); await loadAndRender(); await openDetails(recordId);}
+async function viewFile(recordId,role){const r=await getRecord(recordId); const fileObj=role==='receipt'?r.receiptFile:role==='statement'?r.statementFile:r.prescriptionFile; if(!fileObj) return; const url=URL.createObjectURL(fileObj.blob); window.open(url,'_blank'); setTimeout(()=>URL.revokeObjectURL(url),3000);}
+async function downloadOne(recordId,role){const r=await getRecord(recordId); const fileObj=role==='receipt'?r.receiptFile:role==='statement'?r.statementFile:r.prescriptionFile; if(!fileObj) return; downloadBlob(fileObj.blob,makeDisplayFilename(r,role==='receipt'?'Receipt':(role==='statement'?'Statement-Invoice':'Prescription'),fileObj.name));}
+async function downloadRequiredDocs(recordId){const r=await getRecord(recordId); if(r.receiptFile) downloadBlob(r.receiptFile.blob,makeDisplayFilename(r,'Receipt',r.receiptFile.name)); const second=r.type==='appointment'?r.statementFile:r.prescriptionFile; const role=r.type==='appointment'?'Statement-Invoice':'Prescription'; if(second) setTimeout(()=>downloadBlob(second.blob,makeDisplayFilename(r,role,second.name)),250);}
+async function downloadSummary(recordId){const r=await getRecord(recordId); const docDesc=r.type==='appointment'?'Includes receipt and statement/invoice.':'Includes receipt and prescription.'; const txt=`${recordTitle(r)}\n\nType: ${r.type}\nDate: ${r.date}\nProvider: ${r.provider||''}\nPurpose: ${r.purpose||''}\nAmount: ${r.amount||''}\nPayment method: ${r.paymentMethod||''}\nNotes: ${r.notes||''}\n\n${docDesc}\nSent to Mom: ${r.sentToMom ? 'Yes':'No'}\nResolved: ${r.resolved ? 'Yes':'No'}`; downloadBlob(new Blob([txt],{type:'text/plain'}),`${(r.date||'undated')} – ${(r.provider||'Unknown')} – Summary.txt`);}
+async function shareRecord(recordId){
+  const r=await getRecord(recordId), files=[]; if(r.receiptFile) files.push(new File([r.receiptFile.blob],makeDisplayFilename(r,'Receipt',r.receiptFile.name),{type:r.receiptFile.type||'application/octet-stream'}));
+  const second=r.type==='appointment'?r.statementFile:r.prescriptionFile; if(second) files.push(new File([second.blob],makeDisplayFilename(r,r.type==='appointment'?'Statement-Invoice':'Prescription',second.name),{type:second.type||'application/octet-stream'}));
+  const text=r.type==='appointment'?`Medical appointment on ${r.date}. Includes receipt and statement/invoice.`:`Medication purchase on ${r.date}. Includes receipt and prescription.`;
+  if(navigator.canShare && navigator.share && navigator.canShare({files})){try{await navigator.share({title:recordTitle(r),text,files});}catch(e){}}
+  else alert('Direct share usually needs HTTPS and browser support. If it does not work here, use Download renamed files.');
+}
+async function toggleFlag(recordId,key){const r=await getRecord(recordId); r[key]=!r[key]; await saveRecord(r); await loadAndRender(); await openDetails(recordId);}
+async function cloneRecord(recordId){const r=await getRecord(recordId); const clone={...r,id:id(),sentToMom:false,resolved:false,createdAt:new Date().toISOString()}; await saveRecord(clone); await loadAndRender(); modal.classList.remove('show');}
+async function removeRecord(recordId){if(!confirm('Delete this record?')) return; await deleteRecord(recordId); await loadAndRender(); modal.classList.remove('show');}
+
+function blobToDataUrl(blob){return new Promise(resolve=>{const fr=new FileReader();fr.onload=()=>resolve(fr.result);fr.readAsDataURL(blob);});}
+function dataUrlToBlob(dataUrl){const [meta,data]=dataUrl.split(',');const mime=meta.match(/data:(.*?);base64/)[1];const bin=atob(data);const arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i);return new Blob([arr],{type:mime});}
+async function exportBackup(){const safeRecords=await getAllRecords(), exportable=[]; for(const r of safeRecords){const copy={...r}; for(const key of ['receiptFile','statementFile','prescriptionFile']){if(copy[key]){copy[key]={...copy[key],dataUrl:await blobToDataUrl(copy[key].blob)}; delete copy[key].blob;}} exportable.push(copy);} const payload={exportedAt:new Date().toISOString(),app:'MedMom Tracker',records:exportable}; downloadBlob(new Blob([JSON.stringify(payload)],{type:'application/json'}),`medmom-backup-${todayStr()}.json`);}
+async function importBackup(file){const text=await file.text();const payload=JSON.parse(text);if(!payload.records) throw new Error('Invalid backup file'); for(const r of payload.records){for(const key of ['receiptFile','statementFile','prescriptionFile']){if(r[key]&&r[key].dataUrl){r[key].blob=dataUrlToBlob(r[key].dataUrl); delete r[key].dataUrl;}} await saveRecord(r);} await loadAndRender(); alert('Backup imported.');}
+async function maybeNotify(){if(!('Notification' in window) || Notification.permission!=='granted') return; const overdue=records.filter(r=>!r.isRecurringTemplate&&computeStatus(r).overdueMissing); if(overdue.length){const key='medmom-last-notified-'+todayStr(); if(!localStorage.getItem(key)){new Notification('MedMom Tracker',{body:`You have ${overdue.length} overdue record(s) missing documents.`}); localStorage.setItem(key,'1');}}}
+function initTabs(){document.querySelectorAll('.tab').forEach(el=>el.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));el.classList.add('active');currentView=el.dataset.view;renderList();}));}
+
+document.getElementById('recordForm').addEventListener('submit',handleSubmit);
+document.getElementById('type').addEventListener('change',updateLabels);
+document.getElementById('searchInput').addEventListener('input',renderList);
+document.getElementById('filterType').addEventListener('change',renderList);
+document.getElementById('closeModalBtn').addEventListener('click',()=>modal.classList.remove('show'));
+modal.addEventListener('click',(e)=>{if(e.target===modal) modal.classList.remove('show');});
+document.getElementById('enableNotificationsBtn').addEventListener('click',async()=>{if(!('Notification' in window)) return alert('This browser does not support notifications.'); const res=await Notification.requestPermission(); alert(res==='granted'?'Notifications enabled.':'Notifications not enabled.');});
+document.getElementById('exportBackupBtn').addEventListener('click',exportBackup);
+document.getElementById('importBackupInput').addEventListener('change',async(e)=>{const file=e.target.files[0]; if(!file) return; try{await importBackup(file);}catch(err){alert('Could not import backup.');} e.target.value='';});
+
+window.openDetails=openDetails; window.replaceFile=replaceFile; window.viewFile=viewFile; window.downloadOne=downloadOne; window.downloadRequiredDocs=downloadRequiredDocs; window.downloadSummary=downloadSummary; window.shareRecord=shareRecord; window.toggleFlag=toggleFlag; window.cloneRecord=cloneRecord; window.removeRecord=removeRecord;
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt=e;
+  document.getElementById('installBtn').classList.remove('hidden');
+});
+document.getElementById('installBtn').addEventListener('click', async ()=>{
+  if(!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt=null;
+  document.getElementById('installBtn').classList.add('hidden');
+});
+
+(async function init(){await openDb(); document.getElementById('date').value=todayStr(); updateLabels(); initTabs(); await loadAndRender();})();
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "name": "MedMom Tracker",
+  "short_name": "MedMom",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#fff7fb",
+  "theme_color": "#e85aa6",
+  "icons": []
+}
